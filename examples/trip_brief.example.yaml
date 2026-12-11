@@ -1,0 +1,129 @@
+# Example farecaller trip brief (fictional itinerary and caller).
+# Copy to a local untracked file (e.g. my_trip.local.yaml), remove sample_brief: true,
+# and set a real airline number and supported voice ID before live dialing.
+
+sample_brief: true
+# Recording is opt-in (false by default). Set to true or pass --record to record and disclose.
+record: false
+
+caller:
+  name: "Alex Rivera"
+
+airline:
+  preset: "two_level_ivr"
+  name: "NorthStar Air Reservations"
+  # Reserved NANPA geographic 555-01xx sample number (allowed for --dry-run, blocked for live calls).
+  phone_number: "+12125550199"
+  language: "en-US"
+  timezone: "America/New_York"
+  office_hours:
+    days: ["mon", "tue", "wed", "thu", "fri"]
+    open: "09:00"
+    close: "20:00"
+  ivr:
+    steps:
+      - "Press 1 for English."
+      - "Press 2 for direct reservations and fare rules."
+    dtmf_sequence: "1,2"
+    spoken_reason: "pre-booking fare rules and seat policy inquiry"
+    # Must be a literal YAML boolean true to share ACCOUNT_ID from env.
+    allow_account_id: false
+
+voice:
+  preset: "alex"
+  agent_name: "Alex"
+  # Keep temperature low (0.4) so the agent sticks to exact dates, flight numbers, and rules.
+  temperature: 0.4
+  # Generous duration cap prevents long hold queues from cutting the call mid-conversation.
+  max_duration_minutes: 90
+
+trip:
+  cabin: "Premium Economy"
+  party_summary: "2 adults and 1 lap infant (under 2 years old)"
+  outbound:
+    flight_number: "NS 402"
+    route: "JFK -> MAD"
+    date: "2027-05-19"
+    alt_date: "2027-05-17"
+  return:
+    flight_number: "NS 401"
+    route: "MAD -> JFK"
+    date: "2027-06-13"
+  web_benchmark: "$2,450 total on the airline website (phone is for rules only; decline fare quotes)"
+  already_known:
+    - "One bassinet position exists in Premium Economy bulkhead row 11."
+    - "Standard personal credit cards are accepted online and by phone."
+  canned_answers:
+    "Booking reference or PNR": "There is no reservation yet. This is a pre-booking policy check."
+    "Offer to calculate a phone fare quote": "No quote needed, thank you. We already have the web price and only need the policy rules."
+    "Request for passport, ID, email, or payment card": "Alex will provide personal and payment details directly when ready to book. Today is information only."
+
+questions:
+  - topic: "Change fee and flexible fare tier"
+    priority: "required"
+    prompt: >-
+      On the lowest Premium Economy fare for NS 402 on 2027-05-19 and NS 401 on 2027-06-13,
+      what is the exact change fee per passenger besides fare difference? And what is the name
+      and approximate price difference of the next fare tier up that waives change fees?
+    follow_up: >-
+      If the single bulkhead bassinet on our flight is already taken and we must move to an
+      adjacent date with bassinet availability, does the airline waive the change fee or does
+      the standard fee still apply?
+
+  - topic: "Bulkhead seats and aircraft swap"
+    priority: "required"
+    prompt: >-
+      Which seat letters are adjacent to the row 11 bassinet seat in Premium Economy, and is
+      advance seat selection paid or included? Also, if the aircraft is swapped before departure
+      to a layout without a Premium Economy bassinet, does the airline notify passengers and
+      allow a free rebooking or refund?
+    follow_up: "Repeat the exact seat numbers and per-seat fee back to the representative to confirm."
+
+  - topic: "24-hour reservation hold"
+    priority: "required"
+    prompt: >-
+      Can the reservations desk hold an itinerary for 24 hours at the website fare before
+      payment while we finalize infant documentation, or is a phone booking fee added?
+
+  - topic: "Cabin stroller allowance"
+    priority: "optional"
+    prompt: >-
+      Does a compact foldable travel stroller count in addition to the standard carry-on bag
+      allowance in Premium Economy, and what are the exact dimension and weight limits?
+
+keywords:
+  - "NorthStar"
+  - "JFK"
+  - "MAD"
+  - "Madrid"
+  - "Premium Economy"
+  - "NS402"
+  - "NS401"
+  - "bassinet"
+  - "row 11"
+  - "change fee"
+
+# Optional deterministic candidate-gate spec used by farecaller.fare_decision.TripSpec.from_dict()
+decision_spec:
+  outbound_origin: "JFK"
+  outbound_destinations: ["MAD"]
+  return_origin: "MAD"
+  return_destination: "JFK"
+  arrival_window: ["2027-05-18", "2027-05-22"]
+  return_window: ["2027-06-11", "2027-06-16"]
+  currency: "USD"
+  adults: 2
+  children: 0
+  infants: 1
+  max_stops: 1
+  require_cabin_confirmed: true
+  require_lie_flat: false
+  require_party_rules_confirmed: true
+  buy_targets:
+    - before: "2026-12-01"
+      max_adult_fare: 1200
+    - before: null
+      max_adult_fare: 1450
+  allowed_domains:
+    - "northstar.example"
+    - "airways.example"

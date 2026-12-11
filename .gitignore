@@ -1,0 +1,25 @@
+# Local secrets and personal trip briefs
+.env
+.env.*
+!.env.example
+*.local.yaml
+*.local.yml
+trip_brief.yaml
+trip_config.json
+state/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# OS files
+.DS_Store
